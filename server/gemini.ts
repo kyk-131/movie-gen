@@ -3,11 +3,98 @@ import { GoogleGenAI } from "@google/genai";
 import { randomUUID } from "crypto";
 import type { Scene } from "@shared/schema";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+const apiKey = process.env.GEMINI_API_KEY || "";
+const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
 export interface ScriptGenerationResult {
   content: string;
   scenes: Scene[];
+}
+
+function generateFallbackScript(
+  title: string,
+  genre: string,
+  description: string,
+  style: string,
+  projectId: string
+): ScriptGenerationResult {
+  console.log("Using fallback script generation (no Gemini API key or API failed)");
+  
+  const scenes: Scene[] = [
+    {
+      id: randomUUID(),
+      projectId,
+      sceneNumber: 1,
+      title: "Opening Scene",
+      description: `The story opens with ${description.substring(0, 100)}...`,
+      dialogue: "This is where our journey begins.",
+      visualDescription: `${style} cinematic opening shot in ${genre} genre: dramatic lighting, establishing shot of the main setting, atmospheric and moody composition`,
+      imageStatus: 'pending' as const,
+    },
+    {
+      id: randomUUID(),
+      projectId,
+      sceneNumber: 2,
+      title: "The Call to Adventure",
+      description: "The protagonist discovers something that changes everything.",
+      dialogue: "Something incredible is about to happen.",
+      visualDescription: `${style} style ${genre} scene: the protagonist in a moment of realization, dramatic close-up, cinematic lighting with strong contrast`,
+      imageStatus: 'pending' as const,
+    },
+    {
+      id: randomUUID(),
+      projectId,
+      sceneNumber: 3,
+      title: "Rising Tension",
+      description: "Challenges emerge and the stakes become clear.",
+      visualDescription: `${style} cinematic ${genre} scene: tense atmosphere, dynamic composition showing conflict, dramatic shadows and highlights`,
+      imageStatus: 'pending' as const,
+    },
+    {
+      id: randomUUID(),
+      projectId,
+      sceneNumber: 4,
+      title: "The Turning Point",
+      description: "Everything changes in this pivotal moment.",
+      dialogue: "There's no going back now.",
+      visualDescription: `${style} style ${genre} climactic scene: powerful visual metaphor, striking composition, intense dramatic lighting`,
+      imageStatus: 'pending' as const,
+    },
+    {
+      id: randomUUID(),
+      projectId,
+      sceneNumber: 5,
+      title: "The Climax",
+      description: "The ultimate confrontation or revelation unfolds.",
+      visualDescription: `${style} cinematic ${genre} action scene: dynamic movement, epic scale, spectacular lighting and effects`,
+      imageStatus: 'pending' as const,
+    },
+    {
+      id: randomUUID(),
+      projectId,
+      sceneNumber: 6,
+      title: "Resolution",
+      description: "The story concludes with newfound understanding.",
+      dialogue: "This is just the beginning.",
+      visualDescription: `${style} style ${genre} finale: hopeful or reflective mood, beautiful composition, warm cinematic lighting suggesting closure`,
+      imageStatus: 'pending' as const,
+    },
+  ];
+
+  const content = scenes.map(scene => {
+    let sceneText = `\n\nSCENE ${scene.sceneNumber}: ${scene.title}\n\n`;
+    sceneText += `${scene.description}\n\n`;
+    if (scene.dialogue) {
+      sceneText += `DIALOGUE:\n${scene.dialogue}\n\n`;
+    }
+    sceneText += `VISUAL:\n${scene.visualDescription}`;
+    return sceneText;
+  }).join('\n');
+
+  return {
+    content: `${title}\n${genre} | ${style}\n\n[Note: Generated with fallback mode - Gemini API not available]\n${content}`,
+    scenes,
+  };
 }
 
 export async function generateMovieScript(
@@ -17,6 +104,11 @@ export async function generateMovieScript(
   style: string,
   projectId: string
 ): Promise<ScriptGenerationResult> {
+  // Use fallback if no API key or AI client not initialized
+  if (!ai) {
+    return generateFallbackScript(title, genre, description, style, projectId);
+  }
+
   const prompt = `You are a professional screenplay writer. Create a compelling movie script based on the following:
 
 Title: ${title}
@@ -110,8 +202,9 @@ Make sure each visual description is detailed and cinematic, suitable for genera
       scenes,
     };
   } catch (error) {
-    console.error("Error generating script:", error);
-    throw new Error(`Failed to generate script: ${error}`);
+    console.error("Error generating script with Gemini, using fallback:", error);
+    // Fall back to mock data if Gemini fails
+    return generateFallbackScript(title, genre, description, style, projectId);
   }
 }
 
