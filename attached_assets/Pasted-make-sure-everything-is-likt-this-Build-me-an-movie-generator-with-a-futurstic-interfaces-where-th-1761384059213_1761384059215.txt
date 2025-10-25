@@ -1,0 +1,86 @@
+make sure everything is likt this 
+Build me an movie generator with a futurstic interfaces where the user first sees the landing page to create the movie and so and soo when the user clicks on the create movie button he is redirected to select the title the genre of the movie and the movie description,the style and then confirmationor review before generating the script so after accepting the movie description script should be generated using gemini ai with the latest veriosn with the code below and use api for this
+from google import genai
+
+client = genai.Client()
+
+response = client.models.generate_content(
+    model="gemini-2.5-flash",
+    contents="Explain how AI works in a few words"
+)
+print(response.text)
+
+use necessary code for this tooo
+
+and the script must contain different scenes where each scenes must have the genre andstyle of the movie and below the usr will have two buttons either to regenerate the script or approve it after approval it should gejerate the images suing the flux model wherein i give hte code for that model
+
+import torch
+from diffusers import StableDiffusionXLPipeline, UNet2DConditionModel, EulerDiscreteScheduler
+from huggingface_hub import hf_hub_download
+from safetensors.torch import load_file
+
+base = "stabilityai/stable-diffusion-xl-base-1.0"
+repo = "ByteDance/SDXL-Lightning"
+ckpt = "sdxl_lightning_4step_unet.safetensors" # Use the correct ckpt for your step setting!
+
+# Load model.
+unet = UNet2DConditionModel.from_config(base, subfolder="unet").to("cuda", torch.float16)
+unet.load_state_dict(load_file(hf_hub_download(repo, ckpt), device="cuda"))
+pipe = StableDiffusionXLPipeline.from_pretrained(base, unet=unet, torch_dtype=torch.float16, variant="fp16").to("cuda")
+
+# Ensure sampler uses "trailing" timesteps.
+pipe.scheduler = EulerDiscreteScheduler.from_config(pipe.scheduler.config, timestep_spacing="trailing")
+
+# Ensure using the same inference steps as the loaded model and CFG set to 0.
+pipe("A girl smiling", num_inference_steps=4, guidance_scale=0).images[0].save("output.png")
+
+code you can take it the necessary one
+
+ so the image generation must be in differnt page and should be dispayed in the interface for differnt scenes and the user have the freedom to regenrate or approve the image for each image so when its generating the first image other scenes images can say a mesasge in a futursti way processing ro somethihg liike that
+and after ahe main approval of the image generation the video will be generated using wan where ill the code for it too 
+pip install "huggingface_hub[cli]"
+huggingface-cli download Wan-AI/Wan2.2-I2V-A14B --local-dir ./Wan2.2-I2V-A14B
+or using diffusers 
+import torch
+import numpy as np
+from diffusers import WanImageToVideoPipeline
+from diffusers.utils import export_to_video, load_image
+
+model_id = "Wan-AI/Wan2.2-I2V-A14B-Diffusers"
+dtype = torch.bfloat16
+device = "cuda"
+
+pipe = WanImageToVideoPipeline.from_pretrained(model_id, torch_dtype=dtype)
+pipe.to(device)
+
+
+image = load_image(
+    "https://huggingface.co/datasets/YiYiXu/testing-images/resolve/main/wan_i2v_input.JPG"
+)
+max_area = 480 * 832
+aspect_ratio = image.height / image.width
+mod_value = pipe.vae_scale_factor_spatial * pipe.transformer.config.patch_size[1]
+height = round(np.sqrt(max_area * aspect_ratio)) // mod_value * mod_value
+width = round(np.sqrt(max_area / aspect_ratio)) // mod_value * mod_value
+image = image.resize((width, height))
+prompt = "Summer beach vacation style, a white cat wearing sunglasses sits on a surfboard. The fluffy-furred feline gazes directly at the camera with a relaxed expression. Blurred beach scenery forms the background featuring crystal-clear waters, distant green hills, and a blue sky dotted with white clouds. The cat assumes a naturally relaxed posture, as if savoring the sea breeze and warm sunlight. A close-up shot highlights the feline's intricate details and the refreshing atmosphere of the seaside."
+
+negative_prompt = "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走"
+generator = torch.Generator(device=device).manual_seed(0)
+output = pipe(
+    image=image,
+    prompt=prompt,
+    negative_prompt=negative_prompt,
+    height=height,
+    width=width,
+    num_frames=81,
+    guidance_scale=3.5,
+    num_inference_steps=40,
+    generator=generator,
+).frames[0]
+export_to_video(output, "i2v_output.mp4", fps=16)
+whichever is best you chose
+this is teh code use which is neccessaey
+
+and it should add sound effects or voiceover or song intelligently using elven labs and the final video must be displayed in the furustic interface wher the user can share it or dowbbload to local folder and it should ask the user if he wants a poster then it shuld generate and give it and for overall i need a progress intellegently and futurtiec way
+and the remeber the interface must be soo good and futurstic way and moreover it should use cuda or gpu no cpu and remember all must in one file itself both frontend and backend i.e better do all the changes in hte app.py itself
